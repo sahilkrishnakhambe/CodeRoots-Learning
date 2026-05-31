@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprehensive ASCII Architecture & Radix Matrix Workspace</title>
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --accent-blue: #38bdf8;
+            --accent-green: #34d399;
+            --accent-purple: #a78bfa;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --bit-1-bg: rgba(52, 211, 153, 0.15);
+            --bit-0-bg: rgba(15, 23, 42, 0.4);
+            --highlight-bg: #151f32;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            padding: 2rem;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 1.5rem;
+        }
+
+        header h1 {
+            color: var(--accent-blue);
+            font-size: 2.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        /* Architecture Controller Panel */
+        .control-panel {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.2);
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        button {
+            background-color: var(--accent-blue);
+            color: var(--bg-main);
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        /* Logic Inspector Panel */
+        .inspector-box {
+            background-color: var(--bg-card);
+            border-left: 4px solid var(--accent-purple);
+            padding: 1.25rem;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 2rem;
+        }
+
+        .inspector-box h3 {
+            color: var(--accent-purple);
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .section-title {
+            color: var(--accent-blue);
+            margin: 2rem 0 1rem 0;
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Matrix Table Styling */
+        .table-viewport {
+            overflow-x: auto;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+        }
+
+        th, td {
+            padding: 0.6rem 0.4rem;
+            border: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        th {
+            background-color: var(--highlight-bg);
+            color: var(--text-main);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .meta-header {
+            color: var(--accent-blue);
+            font-weight: bold;
+            background-color: #0b111e;
+        }
+
+        .logic-hdr {
+            color: var(--accent-purple);
+            font-size: 0.8rem;
+            font-family: monospace;
+            cursor: pointer;
+            background-color: #111a2e;
+        }
+
+        .logic-hdr:hover {
+            background-color: var(--border-color);
+        }
+
+        .pv-hdr {
+            color: var(--accent-green);
+            font-size: 0.85rem;
+            font-family: monospace;
+            cursor: pointer;
+            background-color: #0d1526;
+        }
+
+        .pv-hdr:hover {
+            background-color: var(--border-color);
+        }
+
+        /* Editable Input Fields inside Table */
+        .matrix-input {
+            width: 100%;
+            background-color: var(--bg-main);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            font-family: monospace;
+            font-weight: bold;
+            text-align: center;
+            padding: 0.4rem;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        .matrix-input:focus {
+            outline: 2px solid var(--accent-blue);
+            background-color: #000;
+        }
+
+        /* Dynamic Bit Nodes cells styling */
+        .bit-node {
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 1.2rem;
+            cursor: pointer;
+            user-select: none;
+            width: 45px;
+            transition: all 0.1s ease;
+        }
+
+        .bit-1 {
+            color: var(--accent-green);
+            background-color: var(--bit-1-bg);
+        }
+
+        .bit-0 {
+            color: var(--text-muted);
+            background-color: var(--bit-0-bg);
+        }
+
+        .bit-node:hover {
+            background-color: var(--border-color);
+            color: white;
+        }
+
+        /* Reference Chart Section Layout split into 4 columns */
+        .grid-quad-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1rem;
+        }
+
+        .quad-column {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .quad-column table {
+            font-size: 0.85rem;
+        }
+
+        .quad-column th {
+            background-color: #0f172a;
+            color: var(--accent-blue);
+            padding: 0.5rem;
+        }
+
+        .quad-column td {
+            padding: 0.4rem 0.2rem;
+        }
+
+        .ref-char-span {
+            font-weight: bold;
+            color: var(--accent-purple);
+        }
+
+        .ref-bin-span {
+            font-family: monospace;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>ASCII Architecture & Live Radix Matrix Workbench</h1>
+        <p>Interactive Bit-Level Grid System syncing Character Encodings, Radix Bases, and Hardware Logic Simulations</p>
+    </header>
+
+    <div class="control-panel">
+        <div class="control-group">
+            <label style="font-weight:bold; color:var(--text-muted);">Scale Architecture Scope:</label>
+            <button onclick="modifyArchitecture(-8)">-8 Bits</button>
+            <button onclick="modifyArchitecture(-1)">-1 Bit</button>
+            <span id="global-bit-counter" style="font-weight: bold; font-family: monospace; color: var(--accent-blue); font-size: 1.4rem; padding: 0 0.5rem;">8</span>
+            <label style="font-weight:bold; color:var(--text-muted);">Active Bits</label>
+            <button onclick="modifyArchitecture(1)">+1 Bit</button>
+            <button onclick="modifyArchitecture(8)">+8 Bits</button>
+        </div>
+        <div style="color: var(--text-muted); font-size: 0.9rem;">
+            Maximum Value Capacity Offset: <span id="max-pv-display" style="color: var(--accent-green); font-weight: bold; font-family: monospace;">255</span>
+        </div>
+    </div>
+
+    <div class="inspector-box" id="logic-inspector">
+        <h3>Logic Inspector Display Panel</h3>
+        <p id="inspector-output">Click any column's logic rule link or structural place-value grid node block header below to compute its raw computational logic trace.</p>
+    </div>
+
+    <div class="section-title">⚡ Live Interactive Conversion Engine Rows</div>
+    <div class="table-viewport">
+        <table>
+            <thead id="matrix-table-head">
+                </thead>
+            <tbody id="matrix-table-body">
+                </tbody>
+        </table>
+    </div>
+
+    <div class="section-title">📋 Complete ASCII Reference Chart Sheet (0 - 127)</div>
+    <div class="grid-quad-container" id="reference-grid-quad">
+        </div>
+</div>
+
+<script>
+    // State Tracking Systems Configuration
+    let bitSystemCount = 8;
+    
+    // Default interactive scratchpad rows data setup
+    let workspaceDataset = [
+        { decimal: 65, bitArray: [] },  // 'A'
+        { decimal: 97, bitArray: [] },  // 'a'
+        { decimal: 49, bitArray: [] },  // '1'
+        { decimal: 35, bitArray: [] }   // '#'
+    ];
+
+    // On-load initial initialization procedure
+    document.addEventListener("DOMContentLoaded", () => {
+        syncAllWorkspaceBitmasks();
+        renderCompleteMatrixStructure();
+        generateStaticReferenceSheet();
+    });
+
+    function syncAllWorkspaceBitmasks() {
+        workspaceDataset.forEach(item => {
+            item.bitArray = calculateBitsFromDecimal(item.decimal, bitSystemCount);
+        });
+    }
+
+    function calculateBitsFromDecimal(decValue, totalBits) {
+        let maxCap = Math.pow(2, totalBits) - 1;
+        let clamped = Math.max(0, Math.min(decValue, maxCap));
+        let binStr = clamped.toString(2);
+        
+        while(binStr.length < totalBits) {
+            binStr = "0" + binStr;
+        }
+        if(binStr.length > totalBits) {
+            binStr = binStr.slice(-totalBits);
+        }
+        return binStr.split('').map(b => parseInt(b, 10));
+    }
+
+    function modifyArchitecture(bitDelta) {
+        let targetCount = bitSystemCount + bitDelta;
+        if (targetCount < 1) targetCount = 1;
+        if (targetCount > 24) {
+            alert("Visualization layout bounds constraint caps workspace rendering at 24 bits maximum safely.");
+            targetCount = 24;
+        }
+
+        bitSystemCount = targetCount;
+        document.getElementById('global-bit-counter').textContent = bitSystemCount;
+        document.getElementById('max-pv-display').textContent = (Math.pow(2, bitSystemCount) - 1);
+
+        syncAllWorkspaceBitmasks();
+        renderCompleteMatrixStructure();
+        generateStaticReferenceSheet(); // Regenerate reference bit structures
+    }
+
+    function renderCompleteMatrixStructure() {
+        renderTableHeader();
+        renderTableBody();
+    }
+
+    function renderTableHeader() {
+        const thead = document.getElementById('matrix-table-head');
+        thead.innerHTML = "";
+
+        // Row 1: Structural Metadata Label Rows
+        let trMeta = document.createElement('tr');
+        trMeta.innerHTML = `
+            <th rowspan="3" class="meta-header" style="min-width: 80px;">Decimal</th>
+            <th rowspan="3" class="meta-header" style="min-width: 80px;">Hex</th>
+            <th rowspan="3" class="meta-header" style="min-width: 80px;">Octal</th>
+            <th rowspan="3" class="meta-header" style="min-width: 80px;">Char</th>
+            <th colspan="${bitSystemCount}" class="meta-header" style="background-color: #0d261e; color: var(--accent-green);">
+                Binary Register Bit Placement Fields (MSB &rarr; LSB)
+            </th>
+        `;
+        thead.appendChild(trMeta);
+
+        // Row 2: Exponential Logic Architecture Strings Headers Line
+        let trLogic = document.createElement('tr');
+        // Row 3: Final Computed Place Values Numbers Line
+        let trPV = document.createElement('tr');
+
+        for (let i = bitSystemCount - 1; i >= 0; i--) {
+            trLogic.innerHTML += `<th class="logic-hdr" onclick="inspectLogicNode(${i})">2<sup>${i}</sup></th>`;
+            trPV.innerHTML += `<th class="pv-hdr" onclick="inspectLogicNode(${i})">${Math.pow(2, i)}</th>`;
+        }
+
+        thead.appendChild(trLogic);
+        thead.appendChild(trPV);
+    }
+
+    function renderTableBody() {
+        const tbody = document.getElementById('matrix-table-body');
+        tbody.innerHTML = "";
+
+        workspaceDataset.forEach((item, rowIndex) => {
+            let tr = document.createElement('tr');
+
+            // Decimal Field Column
+            tr.innerHTML += `<td><input type="text" class="matrix-input" id="dec-${rowIndex}" value="${item.decimal}" onchange="syncFromField(${rowIndex}, 'dec', this.value)"></td>`;
+
+            // Hexadecimal Field Column
+            let hexStr = item.decimal.toString(16).toUpperCase();
+            tr.innerHTML += `<td><input type="text" class="matrix-input" id="hex-${rowIndex}" value="0x${hexStr}" onchange="syncFromField(${rowIndex}, 'hex', this.value)"></td>`;
+
+            // Octal Field Column
+            let octStr = item.decimal.toString(8);
+            tr.innerHTML += `<td><input type="text" class="matrix-input" id="oct-${rowIndex}" value="${octStr}" onchange="syncFromField(${rowIndex}, 'oct', this.value)"></td>`;
+
+            // Character Display Text Box Field Column
+            let charRepresent = getASCIICharRepresentation(item.decimal);
+            tr.innerHTML += `<td><input type="text" class="matrix-input" id="char-${rowIndex}" value="${escapeHtml(charRepresent)}" onchange="syncFromField(${rowIndex}, 'char', this.value)"></td>`;
+
+            // Interactive Binary Bit Array Row Section Grid Mapping Loop
+            for (let bIdx = 0; bIdx < bitSystemCount; bIdx++) {
+                let currentBitVal = item.bitArray[bIdx] || 0;
+                let tdBit = document.createElement('td');
+                tdBit.className = `bit-node ${currentBitVal === 1 ? 'bit-1' : 'bit-0'}`;
+                tdBit.id = `bit-cell-${rowIndex}-${bIdx}`;
+                tdBit.textContent = currentBitVal;
+                
+                tdBit.onclick = () => {
+                    toggleSpecificMatrixBit(rowIndex, bIdx);
+                };
+                tr.appendChild(tdBit);
+            }
+
+            tbody.appendChild(tr);
+        });
+    }
+
+    function toggleSpecificMatrixBit(rowIndex, bitIndexPosition) {
+        let item = workspaceDataset[rowIndex];
+        let currentVal = item.bitArray[bitIndexPosition];
+        item.bitArray[bitIndexPosition] = currentVal === 1 ? 0 : 1;
+
+        let derivedDecValue = 0;
+        for (let i = 0; i < bitSystemCount; i++) {
+            let powerFactor = bitSystemCount - 1 - i;
+            if (item.bitArray[i] === 1) {
+                derivedDecValue += Math.pow(2, powerFactor);
+            }
+        }
+        item.decimal = derivedDecValue;
+
+        updateRowFieldsVisuals(rowIndex);
+
+        let targetBitPowerIndex = bitSystemCount - 1 - bitIndexPosition;
+        let weightFactor = Math.pow(2, targetBitPowerIndex);
+        
+        const inspector = document.getElementById('logic-inspector');
+        inspector.innerHTML = `
+            <h3>Logic Inspector Display Panel — Active Node Interaction Event</h3>
+            <p>You toggled bit register array node position index <strong>${targetBitPowerIndex}</strong> inside Row Vector Row [${rowIndex + 1}].</p>
+            <p><strong>System Evaluation Calculation:</strong> Possible binary states constant <code>(2)</code> raised to selected bit index position exponent <code><sup>${targetBitPowerIndex}</sup></code> maps out an architectural matrix weight contribution value of: <strong>${weightFactor}</strong>.</p>
+        `;
+    }
+
+    function syncFromField(rowIndex, type, stringInput) {
+        let item = workspaceDataset[rowIndex];
+        let targetParsedDec = 0;
+        let cleanInput = stringInput.trim();
+
+        try {
+            switch(type) {
+                case 'dec':
+                    targetParsedDec = parseInt(cleanInput, 10);
+                    break;
+                case 'hex':
+                    let baseHex = cleanInput.replace(/^0x/i, '');
+                    targetParsedDec = parseInt(baseHex, 16);
+                    break;
+                case 'oct':
+                    targetParsedDec = parseInt(cleanInput, 8);
+                    break;
+                case 'char':
+                    if (cleanInput.length > 0) {
+                        targetParsedDec = cleanInput.charCodeAt(0);
+                    } else {
+                        targetParsedDec = 0;
+                    }
+                    break;
+            }
+
+            if (isNaN(targetParsedDec) || targetParsedDec < 0) targetParsedDec = 0;
+
+            let maxBoundaryCap = Math.pow(2, bitSystemCount) - 1;
+            if (targetParsedDec > maxBoundaryCap) targetParsedDec = maxBoundaryCap;
+
+            item.decimal = targetParsedDec;
+            item.bitArray = calculateBitsFromDecimal(targetParsedDec, bitSystemCount);
+
+            updateRowFieldsVisuals(rowIndex);
+
+        } catch (err) {
+            console.error(err);
+            updateRowFieldsVisuals(rowIndex);
+        }
+    }
+
+    function updateRowFieldsVisuals(rowIndex) {
+        let item = workspaceDataset[rowIndex];
+
+        document.getElementById(`dec-${rowIndex}`).value = item.decimal;
+        document.getElementById(`hex-${rowIndex}`).value = "0x" + item.decimal.toString(16).toUpperCase();
+        document.getElementById(`oct-${rowIndex}`).value = item.decimal.toString(8);
+        document.getElementById(`char-${rowIndex}`).value = getASCIICharRepresentation(item.decimal);
+
+        for (let bIdx = 0; bIdx < bitSystemCount; bIdx++) {
+            let bitNode = document.getElementById(`bit-cell-${rowIndex}-${bIdx}`);
+            if (bitNode) {
+                let exactBitStateValue = item.bitArray[bIdx] || 0;
+                bitNode.textContent = exactBitStateValue;
+                bitNode.className = `bit-node ${exactBitStateValue === 1 ? 'bit-1' : 'bit-0'}`;
+            }
+        }
+    }
+
+    function inspectLogicNode(bitPowerIndex) {
+        let placeValueOutput = Math.pow(2, bitPowerIndex);
+        const inspector = document.getElementById('logic-inspector');
+        inspector.innerHTML = `
+            <h3>Logic Inspector Display Panel — Header Inspection Matrix</h3>
+            <p><strong>System Structural Configuration Logic Formulation:</strong> <code>Possible Bits Binary States (2) <sup>Index Value (${bitPowerIndex})</sup></code> &rArr; Evaluated Numeric Place Value Contribution: <strong>${placeValueOutput}</strong></p>
+            <p><strong>Theoretical Explanation:</strong> Digital systems track states using a base-2 architecture (Logic <code>0</code> or <code>1</code>). Each progressive column location tracks exponentially outwards starting from index 0. This gives the selected column block a permanent translation weight configuration value of exactly **${placeValueOutput}**.</p>
+        `;
+    }
+
+    function getASCIICharRepresentation(decimalCode) {
+        if (decimalCode === 32) return "Space";
+        if (decimalCode < 32 || decimalCode === 127) {
+            const controlCharsMap = {
+                0: "NUL", 1: "SOH", 2: "STX", 3: "ETX", 4: "EOT", 5: "ENQ", 6: "ACK", 7: "BEL",
+                8: "BS", 9: "TAB", 10: "LF", 11: "VT", 12: "FF", 13: "CR", 14: "SO", 15: "SI",
+                16: "DLE", 17: "DC1", 18: "DC2", 19: "DC3", 20: "DC4", 21: "NAK", 22: "SYN", 23: "ETB",
+                24: "CAN", 25: "EM", 26: "SUB", 27: "ESC", 28: "FS", 29: "GS", 30: "RS", 31: "US", 127: "DEL"
+            };
+            return controlCharsMap[decimalCode] || `CTRL (${decimalCode})`;
+        }
+        return String.fromCharCode(decimalCode);
+    }
+
+    function escapeHtml(string) {
+        return String(string).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    /* SECTION 3: GENERATE THE DETAILED STATIC REFERENCE CHART (0-127) SPLIT INTO 4 QUADRANTS */
+    function generateStaticReferenceSheet() {
+        const container = document.getElementById('reference-grid-quad');
+        container.innerHTML = "";
+
+        // Divide the 128 elements into four columns of 32 elements each
+        const ranges = [
+            { start: 0, end: 31 },
+            { start: 32, end: 63 },
+            { start: 64, end: 95 },
+            { start: 96, end: 127 }
+        ];
+
+        ranges.forEach(range => {
+            let divCol = document.createElement('div');
+            divCol.className = "quad-column";
+
+            let table = document.createElement('table');
+            table.innerHTML = `
+                <thead>
+                    <tr>
+                        <th>Dec</th>
+                        <th>Hex</th>
+                        <th>Oct</th>
+                        <th>Bin</th>
+                        <th>Char</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            `;
+
+            let tbody = table.querySelector('tbody');
+
+            for (let i = range.start; i <= range.end; i++) {
+                let tr = document.createElement('tr');
+                
+                let hex = "0x" + i.toString(16).toUpperCase().padStart(2, '0');
+                let oct = i.toString(8).padStart(3, '0');
+                
+                // Track dynamic bit configurations updates inside the static table mapping parameters
+                let binBits = calculateBitsFromDecimal(i, bitSystemCount).join('');
+
+                let displayChar = getASCIICharRepresentation(i);
+                if (displayChar === "Space") displayChar = "space";
+
+                tr.innerHTML = `
+                    <td style="font-weight:bold; color:var(--text-main);">${i}</td>
+                    <td style="color:var(--accent-blue);">${hex}</td>
+                    <td style="color:var(--accent-green);">${oct}</td>
+                    <td class="ref-bin-span">${binBits}</td>
+                    <td class="ref-char-span">${escapeHtml(displayChar)}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+
+            divCol.appendChild(table);
+            container.appendChild(divCol);
+        });
+    }
+</script>
+
+</body>
+</html>

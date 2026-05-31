@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Variable Declaration and Memory Allocation Visualizer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <style>
+        /* CORE PROFESSIONAL DARK CONSOLE COLOR PALETTE FOR MAXIMUM CONTRAST */
+        :root {
+            --bg-deep-space: #070b14;      /* Pitch dark backdrop avoiding eye strain */
+            --bg-card-surface: #12192c;    /* Distinct structural card background */
+            --bg-input-void: #000000;      /* Absolute black input backing forcing text outward */
+            --border-neon-edge: #475d7c;   /* High-visibility bounding component borders */
+            
+            /* HIGH VISIBILITY TEXT SCHEME */
+            --text-ultra-white: #ffffff;   /* Pure white text for reading comfort */
+            --text-high-contrast: #e2e8f0; /* Off-white secondary support subtitles */
+            
+            /* VISUALIZATION LEGEND COLOR CONSTANTS (EXPLICIT REQUIREMENTS) */
+            --color-free: #10b981;         /* Green - Free Memory Space */
+            --color-normal: #2563eb;       /* Blue - Regular Scalar Variable */
+            --color-array: #f59e0b;        /* Orange - Array Distributed Node Elements */
+            --color-selected: #ef4444;     /* Red - Currently Inspected Target Cell */
+            --color-unused: #64748b;       /* Gray - Representative Scaled Remnants */
+
+            /* SEMI-TRANSPARENT CELL BACKING FILLS FOR EXCELLENT COLOR READABILITY */
+            --fill-free: rgba(16, 185, 129, 0.15);
+            --fill-normal: rgba(37, 99, 235, 0.22);
+            --fill-array: rgba(245, 158, 11, 0.22);
+            --fill-selected: rgba(239, 68, 68, 0.3);
+            --fill-unused: rgba(100, 116, 139, 0.2);
+        }
+
+        body {
+            background-color: var(--bg-deep-space);
+            color: var(--text-ultra-white);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            padding-bottom: 60px;
+        }
+
+        .navbar-brand-custom {
+            font-weight: 800;
+            color: #ffffff !important;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card {
+            background-color: var(--bg-card-surface);
+            border: 2px solid var(--border-neon-edge);
+            color: var(--text-ultra-white);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            border-radius: 12px;
+        }
+
+        .card-header {
+            background-color: rgba(0, 0, 0, 0.4);
+            border-bottom: 2px solid var(--border-neon-edge);
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: #ffffff !important;
+        }
+
+        /* HIGH VISIBILITY FORM OVERHAUL */
+        .form-label {
+            color: #ffffff !important;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .form-control, .form-select {
+            background-color: var(--bg-input-void) !important;
+            border: 2px solid var(--border-neon-edge) !important;
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            font-size: 1rem;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #38bdf8 !important;
+            box-shadow: 0 0 0 0.25rem rgba(56, 189, 248, 0.35) !important;
+        }
+
+        .form-check-label {
+            color: #ffffff !important;
+            font-weight: 700;
+        }
+
+        /* HARDWARE GRID VIEWPORT CONTAINER */
+        .grid-canvas-container {
+            background-color: #000000;
+            border: 2px solid var(--border-neon-edge);
+            border-radius: 8px;
+            padding: 16px;
+            max-height: 420px;
+            overflow-y: auto;
+        }
+
+        .memory-matrix-layout {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+            gap: 12px;
+        }
+
+        /* INDIVIDUAL CORE RE-DESIGNED HARDWARE MEMORY CELL CELLULAR UNIT */
+        .mem-cell {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            padding: 8px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.8rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.2s ease-out;
+            user-select: none;
+            border: 2px solid transparent;
+        }
+
+        .cell-state-free { background-color: var(--fill-free); color: #34d399; border-color: var(--color-free); }
+        .cell-state-normal { background-color: var(--fill-normal); color: #60a5fa; border-color: var(--color-normal); animation: allocBlast 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .cell-state-array { background-color: var(--fill-array); color: #fbbf24; border-color: var(--color-array); animation: allocBlast 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .cell-state-selected { background-color: var(--fill-selected); color: #f87171; border-color: var(--color-selected); box-shadow: 0 0 14px var(--color-selected); transform: scale(1.05); z-index: 3; }
+        .cell-state-unused { background-color: var(--fill-unused); color: #94a3b8; border-color: var(--color-unused); cursor: not-allowed; }
+
+        .mem-cell:hover:not(.cell-state-unused) {
+            transform: translateY(-2px) scale(1.03);
+            border-color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(255,255,255,0.2);
+        }
+
+        .mem-cell .c-addr { font-weight: 800; color: #cbd5e1; font-size: 0.75rem; }
+        .mem-cell .c-ident { font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #ffffff; }
+        .mem-cell .c-val { text-align: right; font-weight: 900; color: #ffffff; background-color: rgba(0,0,0,0.6); border-radius: 4px; padding: 1px 4px; font-size: 0.85rem; }
+
+        @keyframes allocBlast {
+            0% { transform: scale(0.85); filter: brightness(1.8); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+
+        /* COMPILER OUTPUT CODE AREA */
+        .syntax-terminal-box {
+            background-color: #000000;
+            border-left: 6px solid var(--color-normal);
+            border-top: 1px solid var(--border-neon-edge);
+            border-right: 1px solid var(--border-neon-edge);
+            border-bottom: 1px solid var(--border-neon-edge);
+            font-family: 'Courier New', Courier, monospace;
+            padding: 14px;
+            border-radius: 6px;
+            color: #38bdf8;
+            font-size: 1.15rem;
+            font-weight: 800;
+        }
+
+        .color-pill-indicator {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-right: 8px;
+            vertical-align: text-top;
+        }
+
+        /* ARRAY LINKED VISUAL SEQUENCE TRACKING SCHEME (UPDATED FOR SCATTERED RAM MAPS) */
+        .nodes-flex-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background-color: #000000;
+            border-radius: 8px;
+            border: 2px solid var(--border-neon-edge);
+        }
+
+        .array-sequence-node {
+            display: flex;
+            border: 2px solid var(--color-array);
+            border-radius: 6px;
+            background-color: var(--bg-card-surface);
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.85rem;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+        }
+
+        .node-segment {
+            padding: 10px 14px;
+            border-right: 1px solid var(--border-neon-edge);
+            color: #ffffff;
+            font-weight: 700;
+            background-color: rgba(0,0,0,0.2);
+        }
+
+        .node-segment:last-child {
+            border-right: none;
+            background-color: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            font-weight: 800;
+        }
+
+        .sequence-link-arrow {
+            color: var(--color-array);
+            font-size: 1.3rem;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+        }
+
+        .stack-list-item-btn {
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid var(--border-neon-edge);
+            background-color: rgba(255, 255, 255, 0.02);
+            margin-bottom: 8px;
+            border-radius: 8px;
+            color: #ffffff;
+        }
+        
+        .stack-list-item-btn:hover {
+            background-color: rgba(255, 255, 255, 0.08);
+            border-color: #ffffff;
+            transform: translateX(2px);
+        }
+
+        .nav-tabs .nav-link {
+            color: #ffffff !important;
+            border: 2px solid var(--border-neon-edge) !important;
+            background-color: rgba(0,0,0,0.3);
+            margin-right: 4px;
+            margin-bottom: 4px;
+            font-weight: 700;
+        }
+        .nav-tabs .nav-link.active {
+            background-color: var(--color-normal) !important;
+            border-color: #60a5fa !important;
+            color: #ffffff !important;
+        }
+        
+        .stat-block-widget {
+            background-color: #000000 !important;
+            border: 2px solid var(--border-neon-edge) !important;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-black border-bottom border-secondary mb-4 py-3">
+    <div class="container-fluid px-4">
+        <span class="navbar-brand mb-0 h1 fs-4 navbar-brand-custom">
+            <i class="fa-solid fa-memory me-2 text-warning"></i> 
+            Variable Declaration & Memory Allocation Visualizer
+        </span>
+        <span class="badge bg-dark text-info border border-info px-3 py-2 font-monospace">Language Engine: C/C++ SIM</span>
+    </div>
+</nav>
+
+<div class="container-fluid px-4">
+    <div class="row">
+        
+        <div class="col-xl-4 col-lg-5">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fa-solid fa-square-sliders text-primary me-2"></i> Variable Declaration Panel</span>
+                    <span class="badge bg-primary text-white">Left Partition</span>
+                </div>
+                <div class="card-body">
+                    
+                    <div class="alert alert-warning border border-3 border-dark fw-bold d-none text-black bg-danger text-white mb-3" id="validation-error-alert-banner" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label small">1. SELECT DATATYPE</label>
+                        <select class="form-select" id="field-datatype-select" onchange="synchronizeUserInterfaceFields()">
+                            <option value="int">int</option>
+                            <option value="float">float</option>
+                            <option value="double">double</option>
+                            <option value="long">long</option>
+                            <option value="char">char</option>
+                        </select>
+                        <div class="mt-2 p-2 bg-black border border-secondary rounded d-flex justify-content-between text-white small font-monospace">
+                            <div>Datatype Selected: <span class="text-info fw-bold" id="lbl-sync-type">int</span></div>
+                            <div>Datatype Size: <span class="text-warning fw-bold" id="lbl-sync-size">4 Bytes</span></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small">2. VARIABLE NAME (IDENTIFIER)</label>
+                        <input type="text" class="form-control" id="field-variable-name" placeholder="e.g., age, score, price" oninput="synchronizeUserInterfaceFields()">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small">3. ARRAY SELECTION</label>
+                        <div class="d-flex gap-4 p-2 bg-black border border-secondary rounded">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="radio-structure-mode" id="rad-mode-normal" value="normal" checked onchange="handleStructureTypeChange(false)">
+                                <label class="form-check-label" for="rad-mode-normal">Normal Variable</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="radio-structure-mode" id="rad-mode-array" value="array" onchange="handleStructureTypeChange(true)">
+                                <label class="form-check-label" for="rad-mode-array">Array</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="wrapper-array-spec-box" class="mb-3 d-none p-3 border border-warning border-2 rounded bg-black">
+                        <div class="mb-2">
+                            <label class="form-label small text-warning">Array Length / Size:</label>
+                            <input type="number" class="form-control text-warning border-warning" id="field-array-length" value="5" min="1" max="10" oninput="synchronizeUserInterfaceFields()">
+                        </div>
+                        
+                        <div id="wrapper-char-array-options" class="mb-1 d-none">
+                            <label class="form-label small text-info">Storage Type:</label>
+                            <div class="d-flex gap-3 mt-1">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="radio-char-kind" id="rad-char-kind-array" value="character" checked onchange="synchronizeUserInterfaceFields()">
+                                    <label class="form-check-label small" for="rad-char-kind-array">Character Array</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="radio-char-kind" id="rad-char-kind-string" value="string" onchange="synchronizeUserInterfaceFields()">
+                                    <label class="form-check-label small" for="rad-char-kind-string">String</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small" id="lbl-value-input-title">4. VARIABLE VALUE</label>
+                        <input type="text" class="form-control" id="field-variable-value" placeholder="e.g., 25" oninput="synchronizeUserInterfaceFields()">
+                        <div class="form-text text-white-50 mt-1" id="lbl-value-input-descriptor-hint">Assign runtime initiation value arguments.</div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-12">
+                            <button class="btn btn-primary btn-lg w-100 fw-bold border border-light text-uppercase" onclick="executeVariableAllocationRoutine()">
+                                <i class="fa-solid fa-bolt me-2"></i> Declare Variable
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button class="btn btn-outline-warning w-100 fw-bold bg-dark text-warning border-warning text-uppercase small" onclick="clearLeftPartitionFormFieldsOnly()">
+                                <i class="fa-solid fa-eraser me-1"></i> Clear Form
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button class="btn btn-danger w-100 fw-bold text-white border-white text-uppercase small" onclick="flushActiveRAMPoolEntirely()">
+                                <i class="fa-solid fa-trash-can me-1"></i> Clear Memory
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="text-white-50 small fw-bold mb-1 font-monospace">AUTOMATICALLY GENERATED PROGRAMMING SYNTAX:</div>
+                        <div class="syntax-terminal-box" id="syntax-code-render-box">int age = 25;</div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-8 col-lg-7">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fa-solid fa-microchip text-info me-2"></i> Memory Visualization Panel</span>
+                    <span class="badge bg-info text-dark">Right Partition</span>
+                </div>
+                <div class="card-body">
+                    
+                    <div class="row g-3 align-items-center justify-content-between border-bottom border-secondary pb-3 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label small text-white fw-bold mb-1"><i class="fa-solid fa-layer-group text-info me-1"></i> Isolated RAM Pool Capacity Block:</label>
+                            <select class="form-select border-info text-info" id="selector-active-ram-pool-size" onchange="handleMemoryPoolContextSwap()">
+                                <option value="2">2 GB Storage Environment (Maps 100 Grid Blocks)</option>
+                                <option value="4">4 GB Storage Environment (Maps 200 Grid Blocks)</option>
+                                <option value="8">8 GB Storage Environment (Maps 400 Grid Blocks)</option>
+                                <option value="16">16 GB Storage Environment (Maps 600 Grid Blocks)</option>
+                                <option value="32">32 GB Storage Environment (Maps 800 Grid Blocks)</option>
+                                <option value="64">64 GB Storage Environment (Maps 1000 Grid Blocks)</option>
+                                <option value="128">128 GB Storage Environment (Maps 1200 Grid Blocks)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small text-white fw-bold mb-1"><i class="fa-solid fa-calculator me-1"></i> Data Statistics Units Scaling Metrics:</label>
+                            <select class="form-select" id="selector-statistics-unit-scale" onchange="renderDashboardStatisticsPanelUI()">
+                                <option value="bytes">Bytes Formatting View Only</option>
+                                <option value="bits">Bits Formatting View Only</option>
+                                <option value="kb">Kilobytes Unit Mode (KB)</option>
+                                <option value="mb">Megabytes Unit Mode (MB)</option>
+                                <option value="gb">Gigabytes Unit Mode (GB)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row text-center mb-3 g-2">
+                        <div class="col-6 col-sm-3">
+                            <div class="p-2 border rounded stat-block-widget">
+                                <div class="text-white-50 small fw-bold text-uppercase mb-1">Total Memory</div>
+                                <div class="fs-6 fw-bold text-white font-monospace" id="stat-lbl-total">2 GB</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="p-2 border rounded stat-block-widget">
+                                <div class="small fw-bold text-uppercase mb-1 style" style="color: #60a5fa;">Used Memory</div>
+                                <div class="fs-6 fw-bold font-monospace" style="color: #60a5fa;" id="stat-lbl-used">0 Bytes</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="p-2 border rounded stat-block-widget">
+                                <div class="small fw-bold text-uppercase mb-1" style="color: #10b981;">Free Memory</div>
+                                <div class="fs-6 fw-bold font-monospace" style="color: #10b981;" id="stat-lbl-free">2 GB</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="p-2 border rounded stat-block-widget">
+                                <div class="small fw-bold text-uppercase mb-1" style="color: #fbbf24;">Usage %</div>
+                                <div class="fs-6 fw-bold font-monospace" style="color: #fbbf24;" id="stat-lbl-percentage">0.000000%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-3 mb-3 p-2 bg-black border border-secondary rounded small justify-content-center fw-bold text-white">
+                        <div><span class="color-pill-indicator" style="background-color: var(--fill-free); border: 2px solid var(--color-free);"></span>Green: Free Memory</div>
+                        <div><span class="color-pill-indicator" style="background-color: var(--fill-normal); border: 2px solid var(--color-normal);"></span>Blue: Normal Variable</div>
+                        <div><span class="color-pill-indicator" style="background-color: var(--fill-array); border: 2px solid var(--color-array);"></span>Orange: Array Memory (Scattered Locations)</div>
+                        <div><span class="color-pill-indicator" style="background-color: var(--fill-selected); border: 2px solid var(--color-selected);"></span>Red: Selected Cell</div>
+                        <div><span class="color-pill-indicator" style="background-color: var(--fill-unused); border: 2px solid var(--color-unused);"></span>Gray: Unused Cell</div>
+                    </div>
+
+                    <div class="grid-canvas-container">
+                        <div class="memory-matrix-layout" id="root-memory-cells-matrix-mesh"></div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="card d-none border-danger border-2" id="box-granular-cell-inspector">
+                <div class="card-header bg-danger text-white fs-6 fw-bold">
+                    <i class="fa-solid fa-chart-simple me-2"></i> Selected Memory Cell Hardware Details Viewer
+                </div>
+                <div class="card-body bg-black text-white">
+                    <div class="row g-2">
+                        <div class="col-sm-4 col-6">
+                            <div class="text-white-50 small text-uppercase font-monospace">Address:</div>
+                            <div class="fs-5 fw-bold text-danger font-monospace" id="inspect-lbl-address">0x0000</div>
+                        </div>
+                        <div class="col-sm-4 col-6">
+                            <div class="text-white-50 small text-uppercase font-monospace">Identifier:</div>
+                            <div class="fs-5 fw-bold text-white font-monospace" id="inspect-lbl-identifier">-</div>
+                        </div>
+                        <div class="col-sm-4 col-6">
+                            <div class="text-white-50 small text-uppercase font-monospace">Datatype:</div>
+                            <div class="fs-5 fw-bold text-info" id="inspect-lbl-datatype">-</div>
+                        </div>
+                        <div class="col-sm-4 col-6">
+                            <div class="text-white-50 small text-uppercase font-monospace">Datatype Size:</div>
+                            <div class="fs-5 fw-bold text-warning" id="inspect-lbl-size">-</div>
+                        </div>
+                        <div class="col-sm-4 col-6">
+                            <div class="text-white-50 small text-uppercase font-monospace">Value:</div>
+                            <div class="fs-5 fw-bold text-success font-monospace" id="inspect-lbl-value">-</div>
+                        </div>
+                        <div class="col-sm-4 col-6">
+                            <div class="text-white-50 small text-uppercase font-monospace">Index Number:</div>
+                            <div class="fs-5 fw-bold text-info font-monospace" id="inspect-lbl-index">-</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3 pt-2 border-top border-secondary font-monospace small text-white-50">
+                        <span class="text-white fw-bold"><i class="fa-solid fa-arrow-right-arrows-left me-1"></i> Bit and Byte Information Converter Breakdown:</span>
+                        <div class="d-flex flex-wrap gap-4 mt-1 text-white fs-6">
+                            <div>Bits: <span class="text-warning fw-bold" id="scale-lbl-bits">0</span></div>
+                            <div>Bytes: <span class="text-info fw-bold" id="scale-lbl-bytes">0</span></div>
+                            <div>KB: <span class="text-success fw-bold" id="scale-lbl-kb">0</span></div>
+                            <div>MB: <span class="text-primary fw-bold" id="scale-lbl-mb">0</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="row mt-2">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header bg-black border-bottom border-secondary text-white">
+                    <span class="fs-5 fw-bold"><i class="fa-solid fa-list text-info me-2"></i> Declared Variables Stack Logs Tracker</span>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 border-end border-secondary">
+                            <h5 class="text-primary fw-bold border-bottom pb-2 mb-2"><i class="fa-solid fa-tag me-1"></i> Normal Variables</h5>
+                            <div class="list-group list-group-flush" id="root-logs-group-normal-variables"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-warning fw-bold border-bottom pb-2 mb-2"><i class="fa-solid fa-cubes-stacked me-1"></i> Arrays</h5>
+                            <div class="list-group list-group-flush" id="root-logs-group-array-variables"></div>
+                        </div>
+                    </div>
+
+                    <div id="wrapper-array-linked-visual-diagram-frame" class="mt-4 pt-3 border-top border-secondary d-none">
+                        <h5 class="text-success fw-bold mb-3" id="title-linked-sequence-diagram"><i class="fa-solid fa-diagram-project me-2"></i> Array Visualization (Linked Sequence Map)</h5>
+                        <div class="nodes-flex-row" id="container-array-nodes-sequence-mesh"></div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-dark text-white border-bottom border-secondary fs-5 fw-bold">
+            <i class="fa-solid fa-book-open text-warning me-2"></i> Educational Section: Architecture Memory Models
+        </div>
+        <div class="card-body bg-black text-white">
+            <div class="row">
+                <div class="col-md-3 col-sm-4">
+                    <div class="nav flex-column nav-pills nav-tabs h-100" id="edu-tab-navigator-mesh" role="tablist" aria-orientation="vertical">
+                        <button class="nav-link active text-start" id="tab-pill-edu-1" data-bs-toggle="pill" data-bs-target="#panel-edu-data-1" type="button" role="tab">What is a Variable?</button>
+                        <button class="nav-link text-start" id="tab-pill-edu-2" data-bs-toggle="pill" data-bs-target="#panel-edu-data-2" type="button" role="tab">What is an Array?</button>
+                        <button class="nav-link text-start" id="tab-pill-edu-3" data-bs-toggle="pill" data-bs-target="#panel-edu-data-3" type="button" role="tab">What is Memory Allocation?</button>
+                        <button class="nav-link text-start" id="tab-pill-edu-4" data-bs-toggle="pill" data-bs-target="#panel-edu-data-4" type="button" role="tab">What is a Memory Address?</button>
+                        <button class="nav-link text-start" id="tab-pill-edu-5" data-bs-toggle="pill" data-bs-target="#panel-edu-data-5" type="button" role="tab">Why Hexadecimal Address?</button>
+                        <button class="nav-link text-start" id="tab-pill-edu-6" data-bs-toggle="pill" data-bs-target="#panel-edu-data-6" type="button" role="tab">Allocation System Differences</button>
+                    </div>
+                </div>
+                <div class="col-md-9 col-sm-8">
+                    <div class="tab-content p-3 bg-dark rounded border border-secondary" id="tab-content-edu-views-mesh" style="min-height: 240px;">
+                        
+                        <div class="tab-pane fade show active" id="panel-edu-data-1" role="tabpanel">
+                            <h4 class="text-primary fw-bold mb-2">What is a Variable?</h4>
+                            <p class="fs-6">A <strong>Variable</strong> is a named storage location in your computer's RAM memory that holds a value that can be modified during program execution. It acts as a friendly, human-readable label linked directly to an exact address slot in hardware.</p>
+                            <p class="fs-6 text-white-50">When you write <code>int age = 25;</code>, the operating system finds an open spot, tracks the label name inside its compilation symbol table, and converts the integer 25 into its raw binary configuration to fill those memory registers.</p>
+                        </div>
+                        
+                        <div class="tab-pane fade" id="panel-edu-data-2" role="tabpanel">
+                            <h4 class="text-warning fw-bold mb-2">What is an Array?</h4>
+                            <p class="fs-6">An <strong>Array</strong> is a collective data structure designed to group multiple values of the exact same data type under a single identifier. Each value within the array is referenced by a unique index position starting from <code>0</code>.</p>
+                            <p class="fs-6 text-white-50">Instead of building isolated, messy variables like <code>int mark1, mark2, mark3;</code>, you state <code>int marks[3];</code> to manage the collection easily via simple numerical loops.</p>
+                        </div>
+                        
+                        <div class="tab-pane fade" id="panel-edu-data-3" role="tabpanel">
+                            <h4 class="text-success fw-bold mb-2">What is Memory Allocation?</h4>
+                            <p class="fs-6"><strong>Memory Allocation</strong> is the execution mechanism by which a running program reserves blocks of physical RAM memory storage cells to house its operations, tracking variables, and data arrays.</p>
+                            <p class="fs-6 text-white-50">This visualizer simulates this process. When you declare elements, they lock down free address cells, updating system registers and changing the state until the user wipes them clear with a reset action.</p>
+                        </div>
+                        
+                        <div class="tab-pane fade" id="panel-edu-data-4" role="tabpanel">
+                            <h4 class="text-info fw-bold mb-2">What is a Memory Address?</h4>
+                            <p class="fs-6">A <strong>Memory Address</strong> is a distinct numerical identifier pointing to a specific byte location on a hardware RAM board. They function exactly like house address numbers or digital mailbox layout coordinates.</p>
+                            <p class="fs-6 text-white-50">Every item in memory maps directly to an address. Scalar values reside in singular isolated blocks, while array sets can track scattered data pointers across your system memory.</p>
+                        </div>
+
+                        <div class="tab-pane fade" id="panel-edu-data-5" role="tabpanel">
+                            <h4 class="text-danger fw-bold mb-2">Why are Addresses Shown in Hexadecimal?</h4>
+                            <p class="fs-6">System memory locations are displayed in <strong>Hexadecimal (Base-16)</strong> format (prefixed with <code>0x</code>) because it provides a compact shorthand for long binary sequences.</p>
+                            <p class="fs-6 text-white-50">A single hex character translates cleanly to exactly 4 bits (half a byte, known as a nibble). This makes long binary structures like <code>111110100000</code> much easier for software developers to inspect as a compact 4-digit hex address code like <code>0x0FA0</code>.</p>
+                        </div>
+
+                        <div class="tab-pane fade" id="panel-edu-data-6" role="tabpanel">
+                            <h4 class="text-warning fw-bold mb-2">Normal Variable vs. Scattered Array Allocation</h4>
+                            <p class="fs-6">Standard low-level language environments like C/C++ require rigid, contiguous block layouts for array structures. However, advanced dynamic languages and custom heap management modules often rely on <strong>scattered cell links</strong>.</p>
+                            <p class="fs-6 text-white-50">This specialized simulation engine places array element cells into **randomly scattered free locations** across the grid. It visually demonstrates how index tracks find and reference individual cells through sequential links, even when they are not physically next to each other in memory.</p>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // Global Constants Reference Tables Mapping
+    const MAP_DATATYPE_SIZES = { "int": 4, "float": 4, "double": 8, "long": 8, "char": 1 };
+    
+    const ARRAY_RESERVED_KEYWORDS = [
+        "int", "float", "double", "long", "char", "if", "else", 
+        "for", "while", "return", "switch", "case", "break", 
+        "continue", "do", "void"
+    ];
+
+    // ISOLATED DATA POOLS SYSTEM CONFIGURATION (Separate multi-capacity state holding tables)
+    let stateEngineIsolatedRamPoolsMap = {
+        "2":   { variablesRegistryList: [], cellularMapDataset: new Map(), allocatedBytesSum: 0, maxVirtualCells: 100 },
+        "4":   { variablesRegistryList: [], cellularMapDataset: new Map(), allocatedBytesSum: 0, maxVirtualCells: 200 },
+        "8":   { variablesRegistryList: [], cellularMapDataset: new Map(), allocatedBytesSum: 0, maxVirtualCells: 400 },
+        "16":  { variablesRegistryList: [], cellularMapDataset: new Map(), allocatedBytesSum: 0, maxVirtualCells: 600 },
+        "32":  { variablesRegistryList: [], cellularMapDataset: new Map(), allocatedBytesSum: 0, maxVirtualCells: 800 },
+        "64":  { variablesRegistryList: [], cellularMapDataset: new Map(), allocatedBytesSum: 0, maxVirtualCells: 1000 },
+        "128": { variablesRegistryList: [], cellularMapDataset: new Map(), allocatedBytesSum: 0, maxVirtualCells: 1200 }
+    };
+
+    let activeRamPoolCapacityKeyString = "2";
+    let activeInspectedCellUnitIdNumber = null;
+
+    // Initialization lifecycle hook
+    document.addEventListener("DOMContentLoaded", () => {
+        rebuildHardwareGridMatrixUI();
+        synchronizeUserInterfaceFields();
+    });
+
+    function getActivePoolDataTrack() {
+        return stateEngineIsolatedRamPoolsMap[activeRamPoolCapacityKeyString];
+    }
+
+    // Handles switching between memory pools while keeping data safe
+    function handleMemoryPoolContextSwap() {
+        activeRamPoolCapacityKeyString = document.getElementById('selector-active-ram-pool-size').value;
+        activeInspectedCellUnitIdNumber = null;
+        
+        document.getElementById('box-granular-cell-inspector').classList.add('d-none');
+        document.getElementById('wrapper-array-linked-visual-diagram-frame').classList.add('d-none');
+        dismissValidationAlertBanner();
+
+        rebuildHardwareGridMatrixUI();
+        renderDashboardStatisticsPanelUI();
+        refreshRegisteredStackLogsUI();
+        synchronizeUserInterfaceFields();
+    }
+
+    function handleStructureTypeChange(isArrayChecked) {
+        const targetArraySpecDiv = document.getElementById('wrapper-array-spec-box');
+        if (isArrayChecked) {
+            targetArraySpecDiv.classList.remove('d-none');
+        } else {
+            targetArraySpecDiv.classList.add('d-none');
+        }
+        synchronizeUserInterfaceFields();
+    }
+
+    // Dynamic field state tracking & live syntax compilation generator engine
+    function synchronizeUserInterfaceFields() {
+        const datatypeValue = document.getElementById('field-datatype-select').value;
+        const textVariableName = document.getElementById('field-variable-name').value.trim();
+        const activeStructureMode = document.querySelector('input[name="radio-structure-mode"]:checked').value;
+        const isArraySelected = (activeStructureMode === 'array');
+        const userEnteredValueRaw = document.getElementById('field-variable-value').value.trim();
+
+        const byteWeight = MAP_DATATYPE_SIZES[datatypeValue];
+        
+        document.getElementById('lbl-sync-type').textContent = datatypeValue;
+        document.getElementById('lbl-sync-size').textContent = `${byteWeight} ${byteWeight === 1 ? 'Byte' : 'Bytes'}`;
+
+        const charOptionsNode = document.getElementById('wrapper-char-array-options');
+        if (datatypeValue === 'char' && isArraySelected) {
+            charOptionsNode.classList.remove('d-none');
+        } else {
+            charOptionsNode.classList.add('d-none');
+        }
+
+        const headingLabelNode = document.getElementById('lbl-value-input-title');
+        const instructionHintNode = document.getElementById('lbl-value-input-descriptor-hint');
+        
+        if (!isArraySelected) {
+            headingLabelNode.textContent = `4. VARIABLE VALUE (${datatypeValue.toUpperCase()})`;
+            instructionHintNode.textContent = `Enter a standard scalar initialization value (e.g., 25, 3.14, A).`;
+        } else {
+            headingLabelNode.textContent = `4. COMMA-SEPARATED VALUES LIST FOR ARRAY ELEMENTS (${datatypeValue.toUpperCase()})`;
+            if (datatypeValue === 'char') {
+                const selectedCharKind = document.querySelector('input[name="radio-char-kind"]:checked').value;
+                instructionHintNode.textContent = selectedCharKind === 'string' ? `Enter text strings directly: e.g., "HELLO"` : `Enter items separated via commas: e.g., A, B, C`;
+            } else {
+                instructionHintNode.textContent = `Enter series values separated via commas: e.g., 10, 20, 30`;
+            }
+        }
+
+        const renderLabel = textVariableName || "variable_name";
+        let builtSyntaxOutputLine = "";
+
+        if (!isArraySelected) {
+            if (datatypeValue === 'char') {
+                let formattedChar = userEnteredValueRaw ? userEnteredValueRaw.replace(/'/g, "") : "A";
+                builtSyntaxOutputLine = `char ${renderLabel} = '${formattedChar.charAt(0)}';`;
+            } else {
+                let fallbackVal = userEnteredValueRaw || (datatypeValue === 'float' || datatypeValue === 'double' ? "0.0" : "0");
+                builtSyntaxOutputLine = `${datatypeValue} ${renderLabel} = ${fallbackVal};`;
+            }
+        } else {
+            const parsedArrayLength = parseInt(document.getElementById('field-array-length').value, 10) || 1;
+            
+            if (datatypeValue === 'char') {
+                const selectedCharKind = document.querySelector('input[name="radio-char-kind"]:checked').value;
+                if (selectedCharKind === 'string') {
+                    let textSliceClean = userEnteredValueRaw.replace(/"/g, "") || "HELLO";
+                    builtSyntaxOutputLine = `char ${renderLabel}[${parsedArrayLength}] = "${textSliceClean.slice(0, parsedArrayLength)}";`;
+                } else {
+                    let structuralTokens = userEnteredValueRaw ? userEnteredValueRaw.split(",") : ["A", "B", "C"];
+                    let tokensCleaned = structuralTokens.map(tok => `'${tok.trim().replace(/'/g, "").charAt(0) || '0'}'`).slice(0, parsedArrayLength);
+                    while(tokensCleaned.length < parsedArrayLength) tokensCleaned.push("'\\0'");
+                    builtSyntaxOutputLine = `char ${renderLabel}[${parsedArrayLength}] = { ${tokensCleaned.join(', ')} };`;
+                }
+            } else {
+                let structuralTokens = userEnteredValueRaw ? userEnteredValueRaw.split(",") : ["10", "20", "30"];
+                let tokensCleaned = structuralTokens.map(tok => tok.trim() || "0").slice(0, parsedArrayLength);
+                while(tokensCleaned.length < parsedArrayLength) tokensCleaned.push("0");
+                builtSyntaxOutputLine = `${datatypeValue} ${renderLabel}[${parsedArrayLength}] = { ${tokensCleaned.join(', ')} };`;
+            }
+        }
+
+        document.getElementById('syntax-code-render-box').textContent = builtSyntaxOutputLine;
+    }
+
+    // Loops over structural limits generating high contrast cell maps
+    function rebuildHardwareGridMatrixUI() {
+        const pool = getActivePoolDataTrack();
+        const rootMatrixContainer = document.getElementById('root-memory-cells-matrix-mesh');
+        rootMatrixContainer.innerHTML = "";
+
+        const dynamicCellsRenderingBound = Math.min(pool.maxVirtualCells, 400);
+
+        for (let structuralIdNum = 1; structuralIdNum <= dynamicCellsRenderingBound; structuralIdNum++) {
+            let localizedHexAddressStr = "0x" + structuralIdNum.toString(16).toUpperCase().padStart(4, '0');
+
+            let gridCellDivDOMNode = document.createElement('div');
+            gridCellDivDOMNode.id = `mem-cell-id-node-reference-${structuralIdNum}`;
+            gridCellDivDOMNode.setAttribute('data-hex-address-value', localizedHexAddressStr);
+
+            if (!pool.cellularMapDataset.has(structuralIdNum)) {
+                gridCellDivDOMNode.className = "mem-cell cell-state-free";
+                gridCellDivDOMNode.innerHTML = `
+                    <span class="c-addr">${localizedHexAddressStr}</span>
+                    <span class="c-ident"></span>
+                    <span class="c-val"></span>
+                `;
+            } else {
+                let storedMetaDataNode = pool.cellularMapDataset.get(structuralIdNum);
+                let checkIsArray = storedMetaDataNode.parentLinkRef.isArray;
+                gridCellDivDOMNode.className = `mem-cell ${checkIsArray ? 'cell-state-array' : 'cell-state-normal'}`;
+                gridCellDivDOMNode.innerHTML = `
+                    <span class="c-addr">${localizedHexAddressStr}</span>
+                    <span class="c-ident">${checkIsArray ? `${storedMetaDataNode.variableName}[${storedMetaDataNode.elementIndex}]` : storedMetaDataNode.variableName}</span>
+                    <span class="c-val">${storedMetaDataNode.explicitElementValueString}</span>
+                `;
+            }
+
+            gridCellDivDOMNode.onclick = () => launchCellInspectorViewRoutine(structuralIdNum);
+            rootMatrixContainer.appendChild(gridCellDivDOMNode);
+        }
+
+        // Add placeholder gray markers for higher RAM profiles simulation blocks
+        if (pool.maxVirtualCells > 400) {
+            for (let dummyCount = 1; dummyCount <= 8; dummyCount++) {
+                let placeholderCellNode = document.createElement('div');
+                placeholderCellNode.className = "mem-cell cell-state-unused text-center justify-content-center opacity-40";
+                placeholderCellNode.innerHTML = `<span style="font-size:0.7rem; color:#ffffff; font-weight:900;">...</span>`;
+                rootMatrixContainer.appendChild(placeholderCellNode);
+            }
+        }
+    }
+
+    // Core declaration compiler routine assigning elements to random scattered addresses
+    function executeVariableAllocationRoutine() {
+        dismissValidationAlertBanner();
+        const pool = getActivePoolDataTrack();
+
+        const chosenDatatype = document.getElementById('field-datatype-select').value;
+        const textVariableName = document.getElementById('field-variable-name').value.trim();
+        const activeStructureMode = document.querySelector('input[name="radio-structure-mode"]:checked').value;
+        const isArrayActiveMode = (activeStructureMode === 'array');
+        const rawValuesFieldStringText = document.getElementById('field-variable-value').value.trim();
+        const datatypeBytesWeight = MAP_DATATYPE_SIZES[chosenDatatype];
+
+        if (!textVariableName) {
+            displayValidationAlertBanner("Variable name entry field cannot be blank.");
+            return;
+        }
+
+        if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(textVariableName)) {
+            displayValidationAlertBanner("Syntax Error: Variable names must begin with a letter or underscore, containing only alphanumeric characters.");
+            return;
+        }
+
+        if (ARRAY_RESERVED_KEYWORDS.includes(textVariableName)) {
+            displayValidationAlertBanner("This variable name is reserved and cannot be used.");
+            return;
+        }
+
+        if (pool.variablesRegistryList.some(v => v.name === textVariableName)) {
+            displayValidationAlertBanner("Variable already declared.");
+            return;
+        }
+
+        let cellsRequiredTotalCount = 1;
+        if (isArrayActiveMode) {
+            cellsRequiredTotalCount = parseInt(document.getElementById('field-array-length').value, 10) || 1;
+            if (cellsRequiredTotalCount < 1 || cellsRequiredTotalCount > 10) {
+                displayValidationAlertBanner("Scale Restriction: Array element length sizing parameters must range between 1 and 10.");
+                return;
+            }
+        }
+
+        // Check if there are enough free spaces total across the entire grid layout
+        let scatteredFreeSlotsCollectedArray = locateFreeIsolatedCellsRandomly(cellsRequiredTotalCount);
+        if (scatteredFreeSlotsCollectedArray === null) {
+            displayValidationAlertBanner("Physical Core Failure: Insufficient vacant memory slots remaining inside this active sandbox architecture layout pool.");
+            return;
+        }
+
+        let extractedValueTokensArray = [];
+        if (!isArrayActiveMode) {
+            extractedValueTokensArray.push(rawValuesFieldStringText || (chosenDatatype === 'char' ? 'A' : '0'));
+        } else {
+            if (chosenDatatype === 'char') {
+                const selectedCharKind = document.querySelector('input[name="radio-char-kind"]:checked').value;
+                if (selectedCharKind === 'string') {
+                    let explicitStringCleanText = rawValuesFieldStringText.replace(/"/g, "") || "STR";
+                    for (let x = 0; x < cellsRequiredTotalCount; x++) {
+                        extractedValueTokensArray.push(explicitStringCleanText.charAt(x) || '\\0');
+                    }
+                } else {
+                    let stringTokensSplit = rawValuesFieldStringText.split(",");
+                    for (let x = 0; x < cellsRequiredTotalCount; x++) {
+                        let dynamicToken = stringTokensSplit[x] ? stringTokensSplit[x].trim().replace(/'/g, "") : 'A';
+                        extractedValueTokensArray.push(dynamicToken.charAt(0) || '\\0');
+                    }
+                }
+            } else {
+                let itemsSplitList = rawValuesFieldStringText.split(",");
+                for (let x = 0; x < cellsRequiredTotalCount; x++) {
+                    extractedValueTokensArray.push(itemsSplitList[x] ? itemsSplitList[x].trim() : '0');
+                }
+            }
+        }
+
+        let systematicProfileRecordObj = {
+            name: textVariableName,
+            datatype: chosenDatatype,
+            unitSize: datatypeBytesWeight,
+            isArray: isArrayActiveMode,
+            arrayLength: cellsRequiredTotalCount,
+            allocatedCellsAddressesMapList: scatteredFreeSlotsCollectedArray, // Tracks random non-contiguous address allocations
+            valuesDataset: extractedValueTokensArray,
+            syntaxStringCodeLine: document.getElementById('syntax-code-render-box').textContent
+        };
+
+        pool.variablesRegistryList.push(systematicProfileRecordObj);
+        pool.allocatedBytesSum += (datatypeBytesWeight * cellsRequiredTotalCount);
+
+        // Map items down into separate random index slots across cellular maps
+        for (let positionIndex = 0; positionIndex < cellsRequiredTotalCount; positionIndex++) {
+            let selectedRandomCellId = scatteredFreeSlotsCollectedArray[positionIndex];
+            let cellDataPayloadValueText = extractedValueTokensArray[positionIndex];
+
+            let nodeMetaBundle = {
+                variableName: textVariableName,
+                datatype: chosenDatatype,
+                elementIndex: isArrayActiveMode ? positionIndex : null,
+                explicitElementValueString: cellDataPayloadValueText,
+                parentLinkRef: systematicProfileRecordObj
+            };
+
+            pool.cellularMapDataset.set(selectedRandomCellId, nodeMetaBundle);
+        }
+
+        // Clean form settings values input zones within the left side panel cleanly
+        document.getElementById('field-variable-name').value = "";
+        document.getElementById('field-variable-value').value = "";
+        
+        rebuildHardwareGridMatrixUI();
+        renderDashboardStatisticsPanelUI();
+        refreshRegisteredStackLogsUI();
+        synchronizeUserInterfaceFields();
+
+        let initialFocusTargetId = scatteredFreeSlotsCollectedArray[0];
+        launchCellInspectorViewRoutine(initialFocusTargetId);
+        document.getElementById(`mem-cell-id-node-reference-${initialFocusTargetId}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // Probes independent decentralized cell nodes dynamically for non-sequential tracking
+    function locateFreeIsolatedCellsRandomly(targetTotalRequestedCellsCount) {
+        const pool = getActivePoolDataTrack();
+        const renderingBoundRange = Math.min(pool.maxVirtualCells, 400);
+        
+        let trackedVacantSlotsCollectedList = [];
+        for (let testId = 1; testId <= renderingBoundRange; testId++) {
+            if (!pool.cellularMapDataset.has(testId)) {
+                trackedVacantSlotsCollectedList.push(testId);
+            }
+        }
+
+        if (trackedVacantSlotsCollectedList.length < targetTotalRequestedCellsCount) {
+            return null; // Hardware map total overflow threshold hit
+        }
+
+        // Durstenfeld element shuffle algorithm module
+        for (let currentPtr = trackedVacantSlotsCollectedList.length - 1; currentPtr > 0; currentPtr--) {
+            let swapperRandomIndex = Math.floor(Math.random() * (currentPtr + 1));
+            let placeholderSwapUnit = trackedVacantSlotsCollectedList[currentPtr];
+            trackedVacantSlotsCollectedList[currentPtr] = trackedVacantSlotsCollectedList[swapperRandomIndex];
+            trackedVacantSlotsCollectedList[swapperRandomIndex] = placeholderSwapUnit;
+        }
+
+        return trackedVacantSlotsCollectedList.slice(0, targetTotalRequestedCellsCount);
+    }
+
+    function launchCellInspectorViewRoutine(clickedCellIdNum) {
+        const pool = getActivePoolDataTrack();
+        const displayLimitBound = Math.min(pool.maxVirtualCells, 400);
+        
+        for (let index = 1; index <= displayLimitBound; index++) {
+            let cellDOMNodeRef = document.getElementById(`mem-cell-id-node-reference-${index}`);
+            if (cellDOMNodeRef) {
+                if (!pool.cellularMapDataset.has(index)) {
+                    cellDOMNodeRef.className = "mem-cell cell-state-free";
+                } else {
+                    let cellMeta = pool.cellularMapDataset.get(index);
+                    cellDOMNodeRef.className = `mem-cell ${cellMeta.parentLinkRef.isArray ? 'cell-state-array' : 'cell-state-normal'}`;
+                }
+            }
+        }
+
+        activeInspectedCellUnitIdNumber = clickedCellIdNum;
+        const matchingCellDOMNode = document.getElementById(`mem-cell-id-node-reference-${clickedCellIdNum}`);
+        if (!matchingCellDOMNode) return;
+
+        matchingCellDOMNode.className = "mem-cell cell-state-selected";
+
+        const highContrastInspectorComponentNode = document.getElementById('box-granular-cell-inspector');
+        let hexAddressStringCodeValue = matchingCellDOMNode.getAttribute('data-hex-address-value');
+
+        highContrastInspectorComponentNode.classList.remove('d-none');
+
+        if (!pool.cellularMapDataset.has(clickedCellIdNum)) {
+            document.getElementById('inspect-lbl-address').textContent = hexAddressStringCodeValue;
+            document.getElementById('inspect-lbl-identifier').textContent = "Free Space Block";
+            document.getElementById('inspect-lbl-datatype').textContent = "None";
+            document.getElementById('inspect-lbl-size').textContent = "1 Byte Unit Block";
+            document.getElementById('inspect-lbl-value').textContent = "Garbage Data (0x4D)";
+            document.getElementById('inspect-lbl-index').textContent = "N/A";
+
+            document.getElementById('scale-lbl-bits').textContent = "8";
+            document.getElementById('scale-lbl-bytes').textContent = "1";
+            document.getElementById('scale-lbl-kb').textContent = "0.00098";
+            document.getElementById('scale-lbl-mb').textContent = "0.00000";
+
+            document.getElementById('wrapper-array-linked-visual-diagram-frame').classList.add('d-none');
+        } else {
+            let targetedCellDatasetBundle = pool.cellularMapDataset.get(clickedCellIdNum);
+            let combinedRenderTitleText = (targetedCellDatasetBundle.elementIndex !== null) ? `${targetedCellDatasetBundle.variableName}[${targetedCellDatasetBundle.elementIndex}]` : targetedCellDatasetBundle.variableName;
+            
+            let singleElementBytesScaleWeight = MAP_DATATYPE_SIZES[targetedCellDatasetBundle.datatype];
+
+            document.getElementById('inspect-lbl-address').textContent = hexAddressStringCodeValue;
+            document.getElementById('inspect-lbl-identifier').textContent = combinedRenderTitleText;
+            document.getElementById('inspect-lbl-datatype').textContent = targetedCellDatasetBundle.datatype;
+            document.getElementById('inspect-lbl-size').textContent = `${singleElementBytesScaleWeight} Bytes`;
+            document.getElementById('inspect-lbl-value').textContent = targetedCellDatasetBundle.explicitElementValueString;
+            document.getElementById('inspect-lbl-index').textContent = (targetedCellDatasetBundle.elementIndex !== null) ? targetedCellDatasetBundle.elementIndex : "Scalar Variable Item";
+
+            document.getElementById('scale-lbl-bits').textContent = (singleElementBytesScaleWeight * 8).toString();
+            document.getElementById('scale-lbl-bytes').textContent = singleElementBytesScaleWeight.toString();
+            document.getElementById('scale-lbl-kb').textContent = (singleElementBytesScaleWeight / 1024).toFixed(4);
+            document.getElementById('scale-lbl-mb').textContent = (singleElementBytesScaleWeight / (1024 * 1024)).toFixed(7);
+
+            renderArrayScatteredLinkedDiagramFlowMesh(targetedCellDatasetBundle.parentLinkRef);
+        }
+    }
+
+    // Draws array nodes with arrows tracking scattered memory addresses
+    function renderArrayScatteredLinkedDiagramFlowMesh(variableRecordItemProfile) {
+        const componentContainerDivNode = document.getElementById('wrapper-array-linked-visual-diagram-frame');
+        const nodesMeshFlexRootCanvas = document.getElementById('container-array-nodes-sequence-mesh');
+
+        if (!variableRecordItemProfile.isArray) {
+            componentContainerDivNode.classList.add('d-none');
+            return;
+        }
+
+        componentContainerDivNode.classList.remove('d-none');
+        nodesMeshFlexRootCanvas.innerHTML = "";
+
+        document.getElementById('title-linked-sequence-diagram').innerHTML = `<i class="fa-solid fa-diagram-project me-2"></i> Non-Contiguous Scattered Array Mapping Track: <span class="text-warning font-monospace fs-5">${variableRecordItemProfile.name}</span>`;
+
+        for (let idx = 0; idx < variableRecordItemProfile.arrayLength; idx++) {
+            let cellPointerLocationId = variableRecordItemProfile.allocatedCellsAddressesMapList[idx];
+            let addressHexCodeStringValue = "0x" + cellPointerLocationId.toString(16).toUpperCase().padStart(4, '0');
+            
+            let elementDataValueString = variableRecordItemProfile.valuesDataset[idx];
+            let sizeMetricBytes = variableRecordItemProfile.unitSize;
+
+            let stringForwardPointerHexLinkVal = "NULL";
+            if (idx < variableRecordItemProfile.arrayLength - 1) {
+                let forwardTargetIdNum = variableRecordItemProfile.allocatedCellsAddressesMapList[idx + 1];
+                stringForwardPointerHexLinkVal = "0x" + forwardTargetIdNum.toString(16).toUpperCase().padStart(4, '0');
+            }
+
+            let sequentialNodeSnippetTemplate = `
+                <div class="array-sequence-node">
+                    <div class="node-segment text-info" title="Random Scattered Memory Address">[ Cell Address: ${addressHexCodeStringValue} ]</div>
+                    <div class="node-segment text-white font-monospace">${variableRecordItemProfile.name}[${idx}]</div>
+                    <div class="node-segment text-warning">${sizeMetricBytes}B</div>
+                    <div class="node-segment text-success font-monospace">${elementDataValueString}</div>
+                    <div class="node-segment" style="color: #60a5fa;">Next Pointer -> <span class="text-danger fw-bold font-monospace">${stringForwardPointerHexLinkVal}</span></div>
+                </div>
+            `;
+
+            nodesMeshFlexRootCanvas.appendChild(document.createRange().createContextualFragment(sequentialNodeSnippetTemplate));
+
+            if (idx < variableRecordItemProfile.arrayLength - 1) {
+                let linkingArrowNode = document.createElement('div');
+                linkingArrowNode.className = "sequence-link-arrow px-1";
+                linkingArrowNode.innerHTML = `<i class="fa-solid fa-circle-arrow-right"></i>`;
+                nodesMeshFlexRootCanvas.appendChild(linkingArrowNode);
+            }
+        }
+    }
+
+    function refreshRegisteredStackLogsUI() {
+        const pool = getActivePoolDataTrack();
+        const rootGroupNormalNode = document.getElementById('root-logs-group-normal-variables');
+        const rootGroupArrayNode = document.getElementById('root-logs-group-array-variables');
+
+        rootGroupNormalNode.innerHTML = "";
+        rootGroupArrayNode.innerHTML = "";
+
+        let scalarVariablesSumCount = 0;
+        let arraysVariablesSumCount = 0;
+
+        pool.variablesRegistryList.forEach(variableProfileRecordItem => {
+            let initialBaseHexAddressValueString = "0x" + variableProfileRecordItem.allocatedCellsAddressesMapList[0].toString(16).toUpperCase().padStart(4, '0');
+            
+            let listButtonLinkNode = document.createElement('div');
+            listButtonLinkNode.className = "list-group-item stack-list-item-btn p-3 d-flex justify-content-between align-items-center";
+            
+            listButtonLinkNode.innerHTML = `
+                <div>
+                    <i class="fa-solid ${variableProfileRecordItem.isArray ? 'fa-cubes-stacked text-warning' : 'fa-tag text-primary'} me-2"></i>
+                    <strong class="font-monospace fs-5 text-white">${variableProfileRecordItem.name}</strong>
+                    <span class="badge bg-secondary ms-2">${variableProfileRecordItem.datatype}</span>
+                </div>
+                <div class="font-monospace text-white-50 small">Base Address Pointer: <span class="text-info fw-bold">${initialBaseHexAddressValueString}</span></div>
+            `;
+
+            // Clicking structural listing jumps view straight onto target cell allocation index points
+            listButtonLinkNode.onclick = () => {
+                let triggerInitialTargetIdNum = variableProfileRecordItem.allocatedCellsAddressesMapList[0];
+                launchCellInspectorViewRoutine(triggerInitialTargetIdNum);
+                document.getElementById(`mem-cell-id-node-reference-${triggerInitialTargetIdNum}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+            };
+
+            if (!variableProfileRecordItem.isArray) {
+                rootGroupNormalNode.appendChild(listButtonLinkNode);
+                scalarVariablesSumCount++;
+            } else {
+                rootGroupArrayNode.appendChild(listButtonLinkNode);
+                arraysVariablesSumCount++;
+            }
+        });
+
+        if (scalarVariablesSumCount === 0) {
+            rootGroupNormalNode.innerHTML = `<div class="text-white-50 small py-3 font-monospace text-center opacity-40">No declared scalar variables recorded in active pool.</div>`;
+        }
+        if (arraysVariablesSumCount === 0) {
+            rootGroupArrayNode.innerHTML = `<div class="text-white-50 small py-3 font-monospace text-center opacity-40">No distributed dynamic arrays mapped in active pool.</div>`;
+        }
+    }
+
+    function renderDashboardStatisticsPanelUI() {
+        const pool = getActivePoolDataTrack();
+        const activeSelectedGigaBytesIntegerSpec = parseInt(activeRamPoolCapacityKeyString, 10);
+        const selectedMetricsUnitKey = document.getElementById('selector-statistics-unit-scale').value;
+
+        const totalHardwareBytesAbsoluteValue = activeSelectedGigaBytesIntegerSpec * 1024 * 1024 * 1024;
+        
+        const virtualGridAllocationMaxThreshold = Math.min(pool.maxVirtualCells, 400);
+        const allocationRatioScaleFactor = pool.allocatedBytesSum / virtualGridAllocationMaxThreshold;
+        
+        const computedProjectedBytesUsedCount = Math.round(allocationRatioScaleFactor * totalHardwareBytesAbsoluteValue);
+        const computedProjectedBytesFreeCount = totalHardwareBytesAbsoluteValue - computedProjectedBytesUsedCount;
+        const calculatedUtilizationPercentageRatioValue = (pool.allocatedBytesSum / virtualGridAllocationMaxThreshold) * 100;
+
+        document.getElementById('stat-lbl-total').textContent = formatMetricsPayloadString(totalHardwareBytesAbsoluteValue, selectedMetricsUnitKey, activeSelectedGigaBytesIntegerSpec);
+        document.getElementById('stat-lbl-used').textContent = formatMetricsPayloadString(computedProjectedBytesUsedCount, selectedMetricsUnitKey);
+        document.getElementById('stat-lbl-free').textContent = formatMetricsPayloadString(computedProjectedBytesFreeCount, selectedMetricsUnitKey);
+        document.getElementById('stat-lbl-percentage').textContent = `${calculatedUtilizationPercentageRatioValue.toFixed(6)}%`;
+    }
+
+    function formatMetricsPayloadString(bytesVal, targetedUnitKey, fallbackGigaBytesParameterValue = null) {
+        if (fallbackGigaBytesParameterValue !== null && targetedUnitKey === 'gb') {
+            return `${fallbackGigaBytesParameterValue.toLocaleString()} GB`;
+        }
+
+        switch (targetedUnitKey) {
+            case 'bits': 
+                return `${(bytesVal * 8).toLocaleString()} Bits`;
+            case 'bytes': 
+                return `${bytesVal.toLocaleString()} Bytes`;
+            case 'kb': 
+                return `${(bytesVal / 1024).toLocaleString(undefined, {maximumFractionDigits: 1})} KB`;
+            case 'mb': 
+                return `${(bytesVal / (1024 * 1024)).toLocaleString(undefined, {maximumFractionDigits: 1})} MB`;
+            case 'gb': 
+                return `${(bytesVal / (1024 * 1024 * 1024)).toLocaleString(undefined, {maximumFractionDigits: 7})} GB`;
+            default: 
+                return `${bytesVal.toLocaleString()} Bytes`;
+        }
+    }
+
+    function displayValidationAlertBanner(alertMessageText) {
+        const errorBannerNode = document.getElementById('validation-error-alert-banner');
+        errorBannerNode.textContent = alertMessageText;
+        errorBannerNode.classList.remove('d-none');
+    }
+
+    function dismissValidationAlertBanner() {
+        document.getElementById('validation-error-alert-banner').classList.add('d-none');
+    }
+
+    // ACTION METHOD: Wipes left partition form inputs only
+    function clearLeftPartitionFormFieldsOnly() {
+        document.getElementById('field-variable-name').value = "";
+        document.getElementById('field-variable-value').value = "";
+        document.getElementById('field-datatype-select').selectedIndex = 0;
+        document.getElementById('rad-mode-normal').checked = true;
+        document.getElementById('field-array-length').value = 5;
+        document.getElementById('rad-char-kind-array').checked = true;
+
+        handleStructureTypeChange(false);
+        dismissValidationAlertBanner();
+        synchronizeUserInterfaceFields();
+    }
+
+    // ACTION METHOD: Complete hardware data profile restoration reset command for active pool only
+    function flushActiveRAMPoolEntirely() {
+        const defaultCellsBoundCount = activeRamPoolCapacityKeyString == "2" ? 100 : 
+                                      (activeRamPoolCapacityKeyString == "4" ? 200 : 
+                                      (activeRamPoolCapacityKeyString == "8" ? 400 : 
+                                      (activeRamPoolCapacityKeyString == "16" ? 600 : 
+                                      (activeRamPoolCapacityKeyString == "32" ? 800 : 
+                                      (activeRamPoolCapacityKeyString == "64" ? 1000 : 1200)))));
+
+        stateEngineIsolatedRamPoolsMap[activeRamPoolCapacityKeyString] = {
+            variablesRegistryList: [],
+            cellularMapDataset: new Map(),
+            allocatedBytesSum: 0,
+            maxVirtualCells: defaultCellsBoundCount
+        };
+
+        clearLeftPartitionFormFieldsOnly();
+        rebuildHardwareGridMatrixUI();
+        renderDashboardStatisticsPanelUI();
+        refreshRegisteredStackLogsUI();
+        
+        document.getElementById('box-granular-cell-inspector').classList.add('d-none');
+        document.getElementById('wrapper-array-linked-visual-diagram-frame').classList.add('d-none');
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integrated Binary Engine & Architectural ALU Workbench Matrix</title>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --accent-blue: #38bdf8;
+            --accent-green: #34d399;
+            --accent-purple: #a78bfa;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --danger: #f87171;
+            --alu-bg: #1e1b4b;
+            --alu-border: #4338ca;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            padding: 2rem;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+
+        header h1 {
+            color: var(--accent-blue);
+            font-size: 2.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        .control-panel {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        label {
+            font-weight: bold;
+            color: var(--text-muted);
+            margin-right: 0.25rem;
+        }
+
+        button {
+            background-color: var(--accent-blue);
+            color: var(--bg-primary);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        button.btn-danger {
+            background-color: var(--danger);
+            color: var(--text-main);
+        }
+
+        .workbench-table-container {
+            overflow-x: auto;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+        }
+
+        th, td {
+            padding: 0.75rem 0.5rem;
+            border: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        th {
+            background-color: #151f32;
+            color: var(--accent-blue);
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .row-label {
+            text-align: left;
+            font-weight: bold;
+            min-width: 220px;
+            background-color: #151f32;
+            padding-left: 1rem;
+        }
+
+        .logic-cell {
+            color: var(--accent-purple);
+            font-size: 0.85rem;
+            font-family: monospace;
+            cursor: pointer;
+            background-color: #131c2e;
+        }
+
+        .logic-cell:hover {
+            background-color: var(--border-color);
+            color: var(--accent-blue);
+        }
+
+        .pv-cell {
+            color: var(--accent-green);
+            font-weight: bold;
+            font-family: monospace;
+            cursor: pointer;
+            background-color: #111a2e;
+        }
+
+        .pv-cell:hover {
+            background-color: var(--border-color);
+        }
+
+        .bit-cell {
+            font-size: 1.5rem;
+            font-weight: bold;
+            font-family: monospace;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.1s ease;
+            width: 55px;
+        }
+
+        .bit-cell.bit-1 {
+            color: var(--accent-green);
+            background-color: rgba(52, 211, 153, 0.15);
+        }
+
+        .bit-cell.bit-0 {
+            color: var(--text-muted);
+            background-color: rgba(15, 23, 42, 0.3);
+        }
+
+        .bit-cell:hover {
+            background-color: var(--border-color);
+            color: var(--text-main);
+        }
+
+        .value-input-cell {
+            min-width: 200px;
+            background-color: #0f172a;
+        }
+
+        .val-field {
+            width: 100%;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 1.1rem;
+            text-align: center;
+            background-color: #1e293b;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.5rem;
+            border-radius: 4px;
+        }
+
+        .val-field:focus {
+            outline: 2px solid var(--accent-blue);
+            background-color: #111827;
+        }
+
+        .info-box {
+            background-color: var(--bg-secondary);
+            border-left: 4px solid var(--accent-purple);
+            padding: 1.25rem;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 1.5rem;
+        }
+
+        .info-box h3 {
+            color: var(--accent-purple);
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        /* --- Footer Embedded ALU Layout Styles --- */
+        .alu-control-title {
+            text-align: right;
+            font-weight: bold;
+            color: var(--accent-blue);
+            background-color: #161e2e;
+            padding-right: 1.5rem;
+        }
+        
+        .alu-control-cell {
+            background-color: #161e2e;
+            text-align: left;
+            padding-left: 1rem;
+        }
+
+        select {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .alu-result-row {
+            border-top: 3px solid var(--alu-border);
+        }
+
+        .alu-result-label {
+            text-align: left;
+            font-weight: bold;
+            color: var(--accent-purple);
+            background-color: var(--alu-bg);
+            padding-left: 1rem;
+            border-top: 2px solid var(--alu-border);
+        }
+
+        .alu-result-bit {
+            background-color: var(--alu-bg);
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 1.5rem;
+            color: var(--accent-green);
+            border-top: 2px solid var(--alu-border);
+        }
+
+        .alu-result-bit.bit-res-0 {
+            color: var(--text-muted);
+            opacity: 0.5;
+        }
+
+        .alu-result-value-cell {
+            background-color: var(--alu-bg);
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: var(--accent-blue);
+            border-top: 2px solid var(--alu-border);
+            text-align: center;
+        }
+
+        .badge-type {
+            font-size: 0.75rem;
+            display: block;
+            color: var(--text-muted);
+            font-weight: normal;
+            margin-top: 0.25rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .badge-error {
+            color: var(--danger) !important;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Binary Engine & Architectural ALU Workbench</h1>
+        <p>Interactive Character-Numeric Matrix Interchanger with Real-time Hardware Operator Simulations</p>
+    </header>
+
+    <div class="control-panel">
+        <div class="control-group">
+            <label>Bit Architecture Configurations:</label>
+            <button onclick="changeBits(-8)">-8 Bits</button>
+            <button onclick="changeBits(-1)">-1 Bit</button>
+            <span id="bit-count-display" style="font-weight: bold; font-family: monospace; color: var(--accent-blue); padding: 0 0.5rem; font-size: 1.2rem;">8</span> Bits
+            <button onclick="changeBits(1)">+1 Bit</button>
+            <button onclick="changeBits(8)">+8 Bits</button>
+        </div>
+
+        <div class="control-group">
+            <label>Matrix Input Lines:</label>
+            <button onclick="adjustRows(1)">➕ Add Input Row</button>
+            <button onclick="adjustRows(-1)" class="btn-danger">➖ Remove Input Row</button>
+        </div>
+    </div>
+
+    <div class="info-box" id="inspection-panel">
+        <h3>System Structural Inspector</h3>
+        <p id="inspect-content">Click any place value column layout header link or interactive bit grid node matrix cell block below to extract raw mathematical maps.</p>
+    </div>
+
+    <div class="workbench-table-container">
+        <table id="binary-matrix">
+            <thead>
+                <tr id="header-index-row"></tr>
+                <tr id="header-logic-row"></tr>
+                <tr id="header-pv-row"></tr>
+            </thead>
+            
+            <tbody id="matrix-body">
+                </tbody>
+
+            <tfoot id="matrix-footer">
+                </tfoot>
+        </table>
+    </div>
+</div>
+
+<script>
+    // System Operational State Tracking Variables
+    let totalBits = 8;
+    let rowData = [
+        { bits: [0,0,0,0,0,0,0,0], rawVal: "0" },
+        { bits: [0,0,0,0,0,0,0,0], rawVal: "0" }
+    ];
+    let aluResultBits = [0,0,0,0,0,0,0,0];
+    let aluResultText = "0";
+    let aluResultTypeLabel = "Numeric Register";
+    let aluIsError = false;
+
+    // Trigger complete structural configuration generation on startup
+    document.addEventListener("DOMContentLoaded", () => {
+        buildTableStructure();
+    });
+
+    function changeBits(amount) {
+        let target = totalBits + amount;
+        if(target < 1) target = 1;
+        if(target > 32) {
+            alert("Maximum system execution constraint limits are set to 32 bits for evaluation rendering stability.");
+            target = 32;
+        }
+        
+        totalBits = target;
+        document.getElementById('bit-count-display').textContent = totalBits;
+
+        // Scale register internal data array dimensions up or down tracking MSB boundary changes
+        rowData.forEach(row => {
+            while(row.bits.length < totalBits) {
+                row.bits.unshift(0); // Pad leading zeros
+            }
+            while(row.bits.length > totalBits) {
+                row.bits.shift(); // Evict overhead variables safely
+            }
+        });
+
+        buildTableStructure();
+    }
+
+    function adjustRows(amount) {
+        if(amount > 0) {
+            let newBits = Array(totalBits).fill(0);
+            rowData.push({ bits: newBits, rawVal: "0" });
+        } else {
+            if(rowData.length <= 1) {
+                alert("Operation Aborted: A minimum of 1 input registry line must remain initialized.");
+                return;
+            }
+            rowData.pop();
+        }
+        buildTableStructure();
+    }
+
+    function buildTableStructure() {
+        // 1. Map Out Top Level Meta Tracking Table Header Rows
+        const indexRow = document.getElementById('header-index-row');
+        const logicRow = document.getElementById('header-logic-row');
+        const pvRow = document.getElementById('header-pv-row');
+
+        indexRow.innerHTML = `<th class="row-label">Bit Space Indexes</th>`;
+        logicRow.innerHTML = `<th class="row-label">Base Logics Matrix</th>`;
+        pvRow.innerHTML = `<th class="row-label">Evaluated Place Values</th>`;
+
+        // Render data bit cells columns backwards starting from maximum MSB index down to 0 (LSB rightmost alignment)
+        for (let i = totalBits - 1; i >= 0; i--) {
+            indexRow.innerHTML += `<th>${i}</th>`;
+            logicRow.innerHTML += `<th class="logic-cell" onclick="showLogicMap(${i})">2<sup>${i}</sup></th>`;
+            let pv = Math.pow(2, i);
+            pvRow.innerHTML += `<th class="pv-cell" onclick="showLogicMap(${i})">${pv}</th>`;
+        }
+
+        // Add matching structure sizing tags spanning over right side data boxes
+        indexRow.innerHTML += `<th class="row-label">Value Output Interchanger</th>`;
+        logicRow.innerHTML += `<th>Dynamic Synced Input</th>`;
+        pvRow.innerHTML += `<th>ASCII Character / Integer Field</th>`;
+
+        // 2. Populate Register Vector Rows into Table Body Space
+        const tbody = document.getElementById('matrix-body');
+        tbody.innerHTML = "";
+
+        rowData.forEach((row, rowIndex) => {
+            let tr = document.createElement('tr');
+
+            let labelTd = document.createElement('td');
+            labelTd.className = 'row-label';
+            labelTd.textContent = `Input Register Vector [${rowIndex + 1}]`;
+            tr.appendChild(labelTd);
+
+            for (let i = totalBits - 1; i >= 0; i--) {
+                let bitIdx = totalBits - 1 - i;
+                let bitVal = row.bits[bitIdx] || 0;
+                
+                let bitTd = document.createElement('td');
+                bitTd.className = `bit-cell ${bitVal === 1 ? 'bit-1' : 'bit-0'}`;
+                bitTd.textContent = bitVal;
+                
+                // Directly hook up click event callbacks for in-place data updates
+                bitTd.onclick = () => {
+                    toggleBitMatrixCell(rowIndex, bitIdx);
+                };
+                tr.appendChild(bitTd);
+            }
+
+            // Rightmost data box field component block (Supports standard text strings or basic integer parameters)
+            let valTd = document.createElement('td');
+            valTd.className = 'value-input-cell';
+            valTd.innerHTML = `<input type="text" class="val-field" id="val-field-${rowIndex}" value="${escapeHtml(row.rawVal)}" oninput="handleValueFieldUpdate(${rowIndex}, this.value)">`;
+            tr.appendChild(valTd);
+
+            tbody.appendChild(tr);
+        });
+
+        // 3. Re-inject layout calculations into the bottom footer element to map up tracking indexes
+        renderFooterStructure();
+        calculateMatrix();
+    }
+
+    function renderFooterStructure() {
+        const tfoot = document.getElementById('matrix-footer');
+        
+        // Save user selection state before resetting the structural HTML layout elements inside DOM
+        let existingOpSelection = "+";
+        const oldSelect = document.getElementById('operation-select');
+        if(oldSelect) {
+            existingOpSelection = oldSelect.value;
+        }
+
+        tfoot.innerHTML = "";
+
+        // Row 1: Embedded ALU Operator Choice Component Parameters Row
+        let trControls = document.createElement('tr');
+        
+        let labelTd = document.createElement('td');
+        labelTd.className = "alu-control-title";
+        labelTd.textContent = "Select ALU Operator:";
+        trControls.appendChild(labelTd);
+
+        let selectorTd = document.createElement('td');
+        selectorTd.className = "alu-control-cell";
+        selectorTd.setAttribute("colspan", totalBits);
+        selectorTd.innerHTML = `
+            <select id="operation-select" onchange="calculateMatrix()">
+                <optgroup label="Arithmetic Operators (Numbers Only)">
+                    <option value="+">+</option>
+                    <option value="-">-</option>
+                    <option value="*">*</option>
+                    <option value="/">/</option>
+                    <option value="%">%</option>
+                </optgroup>
+                <optgroup label="Relational Comparison Operators (All Formats Allowed)">
+                    <option value=">">&gt;</option>
+                    <option value="<">&lt;</option>
+                    <option value=">=">&gt;=</option>
+                    <option value="<=">&lt;=</option>
+                    <option value="!=">!=</option>
+                    <option value="==">==</option>
+                </optgroup>
+            </select>
+        `;
+        trControls.appendChild(selectorTd);
+
+        let padTd1 = document.createElement('td');
+        padTd1.style.backgroundColor = "#161e2e";
+        trControls.appendChild(padTd1);
+        tfoot.appendChild(trControls);
+
+        // Row 2: Live Embedded ALU Result Evaluation Node Line View Matrix
+        let trResults = document.createElement('tr');
+        trResults.className = "alu-result-row";
+        
+        let resLabelTd = document.createElement('td');
+        resLabelTd.className = "alu-result-label";
+        resLabelTd.id = "alu-label-container";
+        resLabelTd.innerHTML = `ALU EVALUATION FIELD <span id="res-type-badge" class="badge-type">Numeric Register</span>`;
+        trResults.appendChild(resLabelTd);
+
+        // Construct distinct binary tracking boxes matching column grid layouts directly underneath the inputs
+        for (let i = totalBits - 1; i >= 0; i--) {
+            let resBitTd = document.createElement('td');
+            resBitTd.className = "alu-result-bit bit-res-0";
+            resBitTd.id = `alu-bit-node-${totalBits - 1 - i}`;
+            resBitTd.textContent = "0";
+            trResults.appendChild(resBitTd);
+        }
+
+        let resValTd = document.createElement('td');
+        resValTd.className = "alu-result-value-cell";
+        resValTd.id = "alu-text-output-field";
+        resValTd.textContent = "0";
+        trResults.appendChild(resValTd);
+
+        tfoot.appendChild(trResults);
+
+        // Re-assign previous option state tags directly inside updated structures
+        document.getElementById('operation-select').value = existingOpSelection;
+    }
+
+    function toggleBitMatrixCell(rowIndex, bitIdx) {
+        let current = rowData[rowIndex].bits[bitIdx];
+        rowData[rowIndex].bits[bitIdx] = current === 1 ? 0 : 1;
+        
+        // Convert the updated binary array back to a base-10 integer representation
+        let base10Value = 0;
+        for(let i = 0; i < totalBits; i++) {
+            let pwr = totalBits - 1 - i;
+            if(rowData[rowIndex].bits[i] === 1) {
+                base10Value += Math.pow(2, pwr);
+            }
+        }
+        
+        rowData[rowIndex].rawVal = String(base10Value);
+        
+        // Fast targeted visual re-render optimization to prevent losing text component structural tracking element handles
+        const tbody = document.getElementById('matrix-body');
+        const targetRow = tbody.getElementsByTagName('tr')[rowIndex];
+        if(targetRow) {
+            let cell = targetRow.getElementsByTagName('td')[bitIdx + 1];
+            if(cell) {
+                let updatedBitVal = rowData[rowIndex].bits[bitIdx];
+                cell.className = `bit-cell ${updatedBitVal === 1 ? 'bit-1' : 'bit-0'}`;
+                cell.textContent = updatedBitVal;
+            }
+            let inputField = document.getElementById(`val-field-${rowIndex}`);
+            if(inputField) {
+                inputField.value = rowData[rowIndex].rawVal;
+            }
+        }
+
+        // Push structural tracking log statements directly up to the visual debugger dashboard panel area
+        let activePowerIndex = totalBits - 1 - bitIdx;
+        let pValue = Math.pow(2, activePowerIndex);
+        const panel = document.getElementById('inspection-panel');
+        panel.innerHTML = `
+            <h3>System Structural Inspector — Interactive Matrix Trace</h3>
+            <p>You toggled bit array sequence node index <strong>${activePowerIndex}</strong> inside Input Register Vector Line [${rowIndex + 1}].</p>
+            <p><strong>Underlying Logic Mapping:</strong> <code>Possible State States (2) <sup>Index Position Location (${activePowerIndex})</sup></code> &rArr; Evaluated Place Value Matrix Weight Contribution: <strong>${pValue}</strong>.</p>
+        `;
+
+        calculateMatrix();
+    }
+
+    function handleValueFieldUpdate(rowIndex, val) {
+        rowData[rowIndex].rawVal = val;
+        
+        // Check if value structure is exclusively base-10 numerical data integer entries
+        if (/^\d+$/.test(val.trim())) {
+            let num = parseInt(val.trim(), 10);
+            updateBitsFromNum(rowIndex, num);
+        } else {
+            // Treat row fields string input text data as raw symbol code sequences
+            let charCode = 0;
+            if (val.length > 0) {
+                charCode = val.charCodeAt(0); // Trace primary starting character byte chunk structure
+            }
+            updateBitsFromNum(rowIndex, charCode);
+        }
+    }
+
+    function updateBitsFromNum(rowIndex, num) {
+        let tempBits = [];
+        let maxValForBitspace = Math.pow(2, totalBits) - 1;
+
+        let checkedNum = num;
+        if (num > maxValForBitspace) {
+            checkedNum = maxValForBitspace; // Clamp memory buffer capacities to prevent overflow anomalies 
+        }
+
+        let binaryString = checkedNum.toString(2);
+        
+        while(binaryString.length < totalBits) {
+            binaryString = "0" + binaryString;
+        }
+        if (binaryString.length > totalBits) {
+            binaryString = binaryString.slice(-totalBits);
+        }
+
+        for(let i=0; i < totalBits; i++) {
+            tempBits.push(parseInt(binaryString[i], 10));
+        }
+
+        rowData[rowIndex].bits = tempBits;
+
+        // Visual DOM updates synchronization step execution cycle
+        const tbody = document.getElementById('matrix-body');
+        const rows = tbody.getElementsByTagName('tr');
+        if(rows[rowIndex]) {
+            for (let i = totalBits - 1; i >= 0; i--) {
+                let bitIdx = totalBits - 1 - i;
+                let bitVal = rowData[rowIndex].bits[bitIdx];
+                let cell = rows[rowIndex].getElementsByTagName('td')[bitIdx + 1];
+                if(cell) {
+                    cell.className = `bit-cell ${bitVal === 1 ? 'bit-1' : 'bit-0'}`;
+                    cell.textContent = bitVal;
+                }
+            }
+        }
+        calculateMatrix();
+    }
+
+    function showLogicMap(index) {
+        let possibleBits = 2; 
+        let placeValue = Math.pow(possibleBits, index);
+        
+        const panel = document.getElementById('inspection-panel');
+        panel.innerHTML = `
+            <h3>System Structural Inspector — Active Architectural Vector [Index ${index}]</h3>
+            <p><strong>Underlying Mathematical Logic Formulation:</strong> Possible Bit States<sup>Index</sup> &rArr; <code>${possibleBits}<sup>${index}</sup></code></p>
+            <p><strong>Evaluation Framework Mapping:</strong> There are exactly two possible operational electrical states in computer hardware configurations (0v for Logic <code>0</code>, 5v for Logic <code>1</code>). Each progressive position leftward scales capacity by an exponential base-2 multiplication factor, making the unique decimal contribution weight of this specific bit: <strong>${placeValue}</strong>.</p>
+        `;
+    }
+
+    function calculateMatrix() {
+        const op = document.getElementById('operation-select').value;
+        const typeBadge = document.getElementById('res-type-badge');
+        const textResField = document.getElementById('alu-text-output-field');
+
+        if (!typeBadge || !textResField) return;
+
+        let allNumeric = true;
+        let parsedInputs = rowData.map(r => {
+            let clean = r.rawVal.trim();
+            if (/^\d+$/.test(clean)) {
+                return parseInt(clean, 10);
+            } else {
+                allNumeric = false;
+                return clean; // Retain character values
+            }
+        });
+
+        let isMathematical = ['+', '-', '*', '/', '%'].includes(op);
+
+        // Security Guard check parameter: Block arithmetic processes on mixed-mode data formats strings
+        if (isMathematical && !allNumeric) {
+            typeBadge.textContent = "Data Type Format Error";
+            typeBadge.className = "badge-type badge-error";
+            textResField.textContent = "Error: Incompatible parameters. Cannot run math calculations over alphanumeric string formats.";
+            
+            // Allow string concatenation fallback on character/symbol data exclusively via the plus operator
+            if(op === '+') {
+                let concatStr = rowData.map(r => r.rawVal).join("");
+                typeBadge.textContent = "Coerced String Array Concat";
+                typeBadge.className = "badge-type";
+                typeBadge.style.color = "var(--accent-purple)";
+                textResField.textContent = `"${concatStr}"`;
+                
+                let firstCode = concatStr.length > 0 ? concatStr.charCodeAt(0) : 0;
+                applyBinaryBitsToFooterResultLine(firstCode);
+            } else {
+                applyBinaryBitsToFooterResultLine(null); // Clear result visualization grid blocks display array
+            }
+            return;
+        }
+
+        let finalOutputValue = "";
+        typeBadge.style.color = "var(--accent-purple)";
+        typeBadge.className = "badge-type";
+
+        if (isMathematical) {
+            typeBadge.textContent = "Numeric Register";
+            let accumulator = parsedInputs[0];
+            for(let i = 1; i < parsedInputs.length; i++) {
+                let nextVal = parsedInputs[i];
+                switch(op) {
+                    case '+': accumulator += nextVal; break;
+                    case '-': accumulator -= nextVal; break;
+                    case '*': accumulator *= nextVal; break;
+                    case '/': accumulator = nextVal !== 0 ? Math.floor(accumulator / nextVal) : 0; break;
+                    case '%': accumulator = nextVal !== 0 ? accumulator % nextVal : 0; break;
+                }
+            }
+            finalOutputValue = accumulator;
+        } else {
+            // Conditional Logic Boolean Operations Route
+            typeBadge.textContent = "Boolean Logic Flag Component";
+            let booleanResult = true;
+            
+            for(let i = 0; i < parsedInputs.length - 1; i++) {
+                let current = parsedInputs[i];
+                let next = parsedInputs[i+1];
+                
+                let currentComparisonResult = false;
+                switch(op) {
+                    case '>': currentComparisonResult = current > next; break;
+                    case '<': currentComparisonResult = current < next; break;
+                    case '>=': currentComparisonResult = current >= next; break;
+                    case '<=': currentComparisonResult = current <= next; break;
+                    case '!=': currentComparisonResult = current != next; break;
+                    case '==': currentComparisonResult = current == next; break;
+                }
+                if(!currentComparisonResult) {
+                    booleanResult = false;
+                    break;
+                }
+            }
+            finalOutputValue = booleanResult ? 1 : 0; // True evaluates to 1, False evaluates to 0
+        }
+
+        // Push calculations down to updated user interface block elements nodes
+        if (typeof finalOutputValue === 'number') {
+            textResField.textContent = finalOutputValue;
+            applyBinaryBitsToFooterResultLine(finalOutputValue);
+        } else {
+            textResField.textContent = `"${finalOutputValue}"`;
+            let code = finalOutputValue.length > 0 ? finalOutputValue.charCodeAt(0) : 0;
+            applyBinaryBitsToFooterResultLine(code);
+        }
+    }
+
+    function applyBinaryBitsToFooterResultLine(numericalValue) {
+        if (numericalValue === null) {
+            for (let i = 0; i < totalBits; i++) {
+                let bitNode = document.getElementById(`alu-bit-node-${i}`);
+                if (bitNode) {
+                    bitNode.textContent = "X";
+                    bitNode.className = "alu-result-bit bit-res-0";
+                }
+            }
+            return;
+        }
+
+        let targetNum = Math.max(0, parseInt(numericalValue, 10) || 0);
+        let maxVal = Math.pow(2, totalBits) - 1;
+        if(targetNum > maxVal) targetNum = maxVal; // Limit boundaries securely
+
+        let binStr = targetNum.toString(2);
+        while(binStr.length < totalBits) {
+            binStr = "0" + binStr;
+        }
+
+        // Iterate through string array setting corresponding output cells backgrounds configurations
+        for (let i = 0; i < totalBits; i++) {
+            let bitNode = document.getElementById(`alu-bit-node-${i}`);
+            if (bitNode) {
+                let exactBitChar = binStr[i];
+                bitNode.textContent = exactBitChar;
+                if (exactBitChar === "1") {
+                    bitNode.className = "alu-result-bit";
+                    bitNode.style.color = "var(--accent-green)";
+                    bitNode.style.backgroundColor = "rgba(52, 211, 153, 0.15)";
+                } else {
+                    bitNode.className = "alu-result-bit bit-res-0";
+                    bitNode.style.color = "var(--text-muted)";
+                    bitNode.style.backgroundColor = "transparent";
+                }
+            }
+        }
+    }
+
+    function escapeHtml(string) {
+        return String(string).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+</script>
+
+</body>
+</html>
